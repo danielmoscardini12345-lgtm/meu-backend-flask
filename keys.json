@@ -1,0 +1,13 @@
+{
+    "apelaxablauffx-minutes--TxUlFQwO30CjKj8M4Jlqg": {
+        "key": "apelaxablauffx-minutes--TxUlFQwO30CjKj8M4Jlqg",
+        "status": "active",
+        "created_at": 1700000000,
+        "activated_at": null,
+        "expires_at": null,
+        "duration": "1m",
+        "type": "minutes",
+        "value": 1,
+        "unit": "m"
+    }
+}

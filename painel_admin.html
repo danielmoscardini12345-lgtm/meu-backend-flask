@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Admin Keys – Pro</title>
+
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #0b0b0b;
+  color: #eaeaea;
+  font-family: Arial, sans-serif;
+}
+header {
+  background: #111;
+  padding: 20px;
+  border-bottom: 1px solid #222;
+}
+header h1 { margin: 0; font-size: 20px; }
+.container { padding: 20px; }
+
+.card {
+  background: #141414;
+  border: 1px solid #222;
+  border-radius: 6px;
+  padding: 15px;
+  margin-bottom: 20px;
+}
+
+.stats {
+  display: flex;
+  gap: 15px;
+}
+.stat {
+  flex: 1;
+  background: #101010;
+  border: 1px solid #222;
+  padding: 15px;
+  border-radius: 6px;
+  text-align: center;
+}
+.stat h2 { margin: 0; color: #00ffaa; }
+.stat span { font-size: 12px; color: #aaa; }
+
+input, select, button {
+  background: #0f0f0f;
+  border: 1px solid #333;
+  color: #fff;
+  padding: 8px;
+  border-radius: 4px;
+}
+
+button {
+  cursor: pointer;
+  transition: 0.2s;
+}
+button:hover { opacity: 0.8; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+th, td {
+  padding: 10px;
+  border-bottom: 1px solid #222;
+  text-align: center;
+}
+th { background: #121212; }
+
+.active { color: #00ff99; }
+.inactive { color: #ff5555; }
+.expired { color: #ffaa00; }
+
+.actions button {
+  margin: 2px;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Painel Admin – Gerenciador de Keys PRO</h1>
+</header>
+
+<div class="container">
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat"><h2 id="total">0</h2><span>Total</span></div>
+  <div class="stat"><h2 id="active">0</h2><span>Ativas</span></div>
+  <div class="stat"><h2 id="inactive">0</h2><span>Inativas</span></div>
+  <div class="stat"><h2 id="expired">0</h2><span>Expiradas</span></div>
+</div>
+
+<!-- GERAR -->
+<div class="card">
+  <h3>Gerar Keys</h3>
+  Prefixo:
+  <input id="prefix" value="apelaxablauffx">
+  Quantidade:
+  <input id="amount" type="number" value="1" min="1">
+  Valor:
+  <input id="value" type="number" value="1">
+  Tipo:
+  <select id="unit">
+    <option value="s">Segundos</option>
+    <option value="m">Minutos</option>
+    <option value="h">Horas</option>
+    <option value="d">Dias</option>
+    <option value="mo">Meses</option>
+    <option value="y">Anos</option>
+    <option value="permanent">Permanente</option>
+  </select>
+  <button onclick="gerar()">Gerar</button>
+</div>
+
+<!-- LISTA -->
+<div class="card">
+  <h3>Keys</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Key</th>
+        <th>Status</th>
+        <th>Expira</th>
+        <th>Criada</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody id="keys"></tbody>
+  </table>
+</div>
+
+</div>
+
+<script>
+const API = "http://127.0.0.1:5000";
+
+function time(ts){
+  if(!ts) return "Nunca";
+  return new Date(ts*1000).toLocaleString();
+}
+
+async function gerar(){
+  await fetch(API+"/keys/generate",{
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify({
+      prefix:prefix.value,
+      amount:amount.value,
+      value:value.value,
+      unit:unit.value
+    })
+  });
+  carregar();
+}
+
+async function carregar(){
+  const data = await fetch(API+"/keys").then(r=>r.json());
+  const tbody = document.getElementById("keys");
+  tbody.innerHTML="";
+
+  let t=0,a=0,i=0,e=0;
+
+  Object.values(data).forEach(k=>{
+    t++;
+    let status=k.status;
+    if(k.expires_at && Date.now()/1000>k.expires_at){
+      status="expired"; e++;
+    } else if(status==="active") a++;
+    else i++;
+
+    const tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td>${k.key}</td>
+      <td class="${status}">${status}</td>
+      <td>${time(k.expires_at)}</td>
+      <td>${time(k.created_at)}</td>
+      <td class="actions">
+        <button onclick="copy('${k.key}')">Copiar</button>
+        <button onclick="statusKey('${k.key}','active')">Ativar</button>
+        <button onclick="statusKey('${k.key}','inactive')">Desativar</button>
+        <button onclick="del('${k.key}')">Excluir</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  total.innerText=t;
+  active.innerText=a;
+  inactive.innerText=i;
+  expired.innerText=e;
+}
+
+function copy(k){ navigator.clipboard.writeText(k); }
+async function statusKey(k,s){
+  await fetch(API+"/keys/status",{method:"POST",headers:{ "Content-Type":"application/json" },body:JSON.stringify({key:k,status:s})});
+  carregar();
+}
+async function del(k){
+  if(!confirm("Excluir key?")) return;
+  await fetch(API+"/keys/delete",{method:"POST",headers:{ "Content-Type":"application/json" },body:JSON.stringify({key:k})});
+  carregar();
+}
+
+carregar();
+</script>
+
+</body>
+</html>

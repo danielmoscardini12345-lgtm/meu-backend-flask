@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Teste de Login</title>
+</head>
+
+<body>
+  <h2>Teste de Login</h2>
+
+  <input
+    type="text"
+    id="key"
+    placeholder="Digite a key"
+    style="padding: 8px; width: 200px;"
+  />
+  <br><br>
+
+  <button
+    onclick="fazerLogin()"
+    style="padding: 8px 16px;"
+  >
+    Entrar
+  </button>
+
+  <script>
+    function fazerLogin() {
+      const key = document.getElementById("key").value;
+
+      fetch("http://127.0.0.1:5000/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ key: key })
+      })
+      .then(response => response.json())
+      .then(data => {
+        alert(JSON.stringify(data));
+        console.log(data);
+      })
+      .catch(error => {
+        alert("Erro ao conectar com o servidor");
+        console.error(error);
+      });
+    }
+  </script>
+</body>
+</html>
